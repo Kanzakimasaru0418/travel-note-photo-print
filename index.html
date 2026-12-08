@@ -53,6 +53,30 @@ input[type=checkbox]{min-height:0;width:22px;height:22px;accent-color:var(--ac)}
 .note.lock{touch-action:none}
 .ph{position:absolute;touch-action:none;cursor:grab;filter:drop-shadow(0 2px 3px #0005)}
 .ph.st{filter:none}
+.tray{position:sticky;top:0;z-index:30;background:var(--bg);display:flex;gap:10px;align-items:center;padding:8px 0;margin-bottom:10px;border-bottom:1.5px solid var(--line)}
+.tlabel{flex:none;font-weight:700;font-size:15px;line-height:1.2;display:flex;flex-direction:column}
+.tlabel span{font-size:12px;color:var(--sub);font-weight:500}
+.tlist{display:flex;gap:8px;overflow-x:auto;flex:1;padding:4px 2px;scrollbar-width:thin}
+.tempty{color:var(--sub);font-size:14px;padding:12px 4px}
+.tt{flex:none;width:68px;height:68px;border-radius:10px;overflow:hidden;position:relative;touch-action:pan-x;border:2px solid #fff;box-shadow:0 2px 6px #0003;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#ddd}
+.tt img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.tt .cnt{position:absolute;left:3px;bottom:3px;background:#1d5fa8;color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:0 6px;line-height:18px}
+.tt .tdel{position:absolute;right:0;top:0;width:20px;height:20px;border:0;border-radius:50%;margin:3px;background:#0007;color:#fff;font-size:14px;line-height:1;cursor:pointer;padding:0}
+.ghost{position:fixed;z-index:70;width:84px;height:84px;border-radius:10px;overflow:hidden;pointer-events:none;opacity:.9;transform:translate(-50%,-60%) rotate(-5deg);box-shadow:0 10px 24px #0006;border:3px solid #fff}
+.ghost img{width:100%;height:100%;object-fit:cover;display:block}
+.stage.hover{outline:3px dashed var(--ac);outline-offset:-6px}
+.pe{position:fixed;inset:0;z-index:55;background:var(--bg)}
+.pe[hidden]{display:none}
+.pebox{display:flex;flex-direction:column;height:100%;max-width:900px;margin:0 auto;padding:10px 12px}
+.pehead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pemap{flex:none;height:min(56vh,620px);overflow:auto;border-radius:12px;background:var(--desk);touch-action:pan-x pan-y;border:1.5px solid var(--line)}
+.pein{position:relative;width:calc(100% * var(--z,1));margin:0 auto}
+#peImg{width:100%;display:block;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ppin{position:absolute;width:34px;height:44px;transform:translate(-50%,-100%);touch-action:none;cursor:grab}
+.ppin svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 2px #0006)}
+.ppin.on svg path{stroke:#1d5fa8;stroke-width:3}
+.pe .pins{flex:1;overflow:auto;margin:10px 0 0;padding-bottom:20px}
+.pin.on{border-color:var(--ac)}
 .note.pinning .ph.on{cursor:crosshair}
 .pins{display:grid;gap:10px;margin:10px 0}
 .pin{border:1.5px solid var(--line);border-radius:12px;padding:8px}
@@ -160,6 +184,10 @@ details li{margin:4px 0}
     <label class="btn" for="mapFile">＋ 地図カードを作る</label>
     <div class="chips" id="pages"></div>
   </div>
+  <div class="tray" id="tray">
+    <div class="tlabel">写真ばこ<span>ノートへ引っぱる</span></div>
+    <div class="tlist" id="tlist"></div>
+  </div>
   <div class="grid">
     <div>
       <div class="stage" id="stage"><div class="note" id="note"></div></div>
@@ -234,9 +262,8 @@ details li{margin:4px 0}
           <div class="row" id="stDateRow"><label class="f">日付 <input id="stDate" type="text" maxlength="12" placeholder="2026.12.08"></label></div>
         </div>
         <div class="tp" data-tp="map" hidden>
-          <div class="row"><button class="btn sm pri" id="pinBtn">＋ ピンを立てる</button></div>
-          <p class="hint" id="pinHint"></p>
-          <div id="pinList" class="pins"></div>
+          <div class="row"><button class="btn sm pri" id="pinBtn">ピンと写真を編集する</button></div>
+          <p class="hint" id="pinHint">大きな画面でピンを立てて、写真と地名を入れます。写真カードとピンは、ノートの上でも指で動かせます。</p>
           <div class="row"><label class="f">タイトル <input id="mapTitle" type="text" maxlength="24" placeholder="例: 京都さんぽ"></label></div>
           <div class="row"><label class="f">写真カードの大きさ <input id="mapCs" type="range" min="12" max="32" step="1"></label></div>
           <div class="row"><label class="f">まわりの余白 <input id="mapPad" type="range" min="10" max="35" step="1"></label></div>
@@ -292,6 +319,14 @@ details li{margin:4px 0}
 </div></section>
 </main>
 
+<div class="pe" id="pe" hidden role="dialog" aria-modal="true" aria-labelledby="peT"><div class="pebox">
+  <div class="pehead"><h3 id="peT" style="margin:0">地図にピンを立てる</h3>
+    <div class="row" style="margin:0"><button class="btn sm" id="peZo" aria-label="小さくする">－</button><button class="btn sm" id="peZi" aria-label="大きくする">＋</button><button class="btn sm pri" id="peDone">できた</button></div></div>
+  <p class="hint" style="margin:4px 0 8px">行った場所をタップするとピンが立ちます。ピンは押したまま動かせます。＋で地図を大きくできます。</p>
+  <div class="pemap" id="peMap"><div class="pein" id="peIn"><img id="peImg" alt="地図" draggable="false"><div id="pePins"></div></div></div>
+  <div class="pins" id="pinList"></div>
+</div></div>
+<div class="ghost" id="ghost" hidden></div>
 <div class="tut" id="tut" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="tutT">
   <div class="num" id="tutN"></div>
   <h3 id="tutT"></h3>
@@ -359,7 +394,7 @@ const r1=v=>Math.round(v*10)/10;
 const opts=(el,list)=>{el.textContent='';for(const[v,t]of list)el.append(new Option(t,v))};
 
 /* ========== 状態（アプリが覚えていること） ========== */
-const newBook=(name,note)=>({id:uid(),name,note,cw:100,ch:150,pages:[[]],pg:0});
+const newBook=(name,note)=>({id:uid(),name,note,cw:100,ch:150,pages:[[]],pg:0,imgs:[]});
 let A={books:[],cur:'',paper:'a4',margin:5,gap:2,line:true,rotFit:true,stPrint:true,sizeUse:{},tut:false,sample:false};
 let IM={};               // 画像: id -> {src,w,h,el,asset}
 let sel=null,sc=1;
@@ -548,6 +583,7 @@ function drawPiece(x,p,k){
 }
 /* ========== 地図カード（ピン・線・吹き出しの写真カード） ========== */
 const isMap=p=>p.type==='map';
+const bookImgs=b=>[...new Set([...(b.imgs||[]),...b.pages.flat().flatMap(p=>imgsOf(p))])];
 const isPhoto=p=>!p.type;
 const imgsOf=p=>isSt(p)?[]:isMap(p)?[p.img,...(p.pins||[]).map(q=>q.img).filter(Boolean)]:[p.img];
 function mg(p,k=1){const W=p.w*k,pad=W*(p.pad||.22),mw=W-2*pad,mh=mw*pr(p),H=mh+2*pad,cw=W*(p.cs||.2),ins=cw*.06,phw=cw-2*ins,phh=phw*.72,nh=cw*.22;
@@ -592,9 +628,8 @@ let pinMode=null;
 async function addMap(file){
   try{msg('地図を読みこみ中…');const img=await addImage(await shrink(file));const[W,H]=noteSize();
     const p={id:uid(),type:'map',img,r:'orig',x:0,y:0,w:r1(W*.92),rot:0,pins:[],cap:'',font:'Klee One',pad:.22,cs:.2};
-    const h=pH(p);if(h>H*.92)p.w=r1(p.w*H*.92/h);setCenter(p,{x:W/2,y:H/2});page().push(p);sel=p.id;pinMode=p.id;
-    renderNote(true);save();selTab('map');msg('地図カードを作りました。地図の上の、行った場所をタップしてピンを立ててください。');
-    note.scrollIntoView({behavior:'smooth',block:'start'})}
+    const h=pH(p);if(h>H*.92)p.w=r1(p.w*H*.92/h);setCenter(p,{x:W/2,y:H/2});page().push(p);sel=p.id;
+    renderNote(true);save();selTab('map');msg('地図カードを作りました。');openPe(p)}
   catch{msg('地図の画像を読みこめませんでした。',true)}
 }
 const thumbC=new Map();
@@ -602,11 +637,11 @@ function thumbURL(id){if(!thumbC.has(id)){const m=IM[id],s=lo(m),k=120/Math.max(
 let pinsKey='',pickFor=null;
 function renderPins(p){
   const key=p.id+'|'+p.pins.map(q=>q.id+':'+(q.img||'')).join(',')+'|'+pickFor;if(key===pinsKey)return;pinsKey=key;
-  const box=$('pinList');box.textContent='';
-  if(!p.pins.length){const h=document.createElement('p');h.className='hint';h.textContent='まだピンがありません。「ピンを立てる」を押して、地図の上をタップしてください。';box.append(h);return}
-  const photos=[...new Set(B().pages.flat().filter(isPhoto).map(q=>q.img).concat(p.pins.map(q=>q.img).filter(Boolean)))].filter(id=>IM[id]);
+  renderPeMarkers(p);const box=$('pinList');box.textContent='';
+  if(!p.pins.length){const h=document.createElement('p');h.className='hint';h.textContent='まだピンがありません。上の地図の、行った場所をタップしてください。';box.append(h);return}
+  const photos=bookImgs(B()).filter(id=>IM[id]&&id!==p.img);
   p.pins.forEach((q,i)=>{
-    const row=document.createElement('div');row.className='pin';
+    const row=document.createElement('div');row.className='pin'+(peSel===q.id?' on':'');row.dataset.pin=q.id;
     const top=document.createElement('div');top.className='row';
     const n=document.createElement('span');n.className='pnum';n.textContent=i+1;
     const inp=document.createElement('input');inp.type='text';inp.maxLength=24;inp.placeholder='地名・建物名';inp.value=q.name||'';inp.setAttribute('aria-label',`${i+1}番の地名・建物名`);
@@ -647,13 +682,15 @@ function placeNew(img,i){
   p.x=r1(clamp((W-p.w)/2+i*6-6,0,Math.max(0,W-p.w)));p.y=r1(clamp((H-pH(p))/2+i*6-6,0,Math.max(0,H-pH(p))));
   page().push(p);return p;
 }
-async function addFiles(fs,map){
-  fs=[...fs].filter(f=>!f.type||f.type.startsWith('image/'));if(!fs.length)return;let n=0,bad=0,last=null;
+async function addFiles(fs,at){
+  fs=[...fs].filter(f=>!f.type||f.type.startsWith('image/'));if(!fs.length)return;let n=0,bad=0,last=null;const b=B();
   msg(`${fs.length}枚を読みこみ中…`);
-  for(const f of fs){try{const p=placeNew(await addImage(await shrink(f)),n++);if(map)Object.assign(p,{frame:'map',cap:'地名を入れてね',font:'Klee One'});last=p}catch{bad++}}
+  for(const f of fs){try{const id=await addImage(await shrink(f));(b.imgs||(b.imgs=[])).push(id);n++;
+    if(at){const p=placeNew(id,0);setCenter(p,{x:at.x+(n-1)*6,y:at.y+(n-1)*6});last=p}}catch{bad++}}
   if(last)sel=last.id;
-  msg(bad?`${bad}枚は読みこめませんでした（写真の形式が対応していない可能性があります）`:map?'地図カードを作りました。右の「ひとこと」に地名を入れてください。':`${n}枚の写真を貼りました。`,!!bad);
-  renderNote(true);save();
+  msg(bad?`${bad}枚は読みこめませんでした（写真の形式が対応していない可能性があります）`:at?`${n}枚の写真を貼りました。`:`${n}枚の写真を「写真ばこ」に入れました。写真を指で押したまま、ノートの上へ引っぱってください（タップするとノートのまん中に置きます）。`,!!bad);
+  renderTray();if(at)renderNote(true);save();
+  if(!at)$('tray').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('file').addEventListener('change',e=>{addFiles(e.target.files).finally(()=>e.target.value='')});
 $('mapFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)addMap(f).finally(()=>e.target.value='')});
@@ -662,7 +699,35 @@ $('pinFile').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
 const stage=$('stage'),note=$('note');
 stage.addEventListener('dragover',e=>{e.preventDefault();stage.classList.add('drop')});
 stage.addEventListener('dragleave',()=>stage.classList.remove('drop'));
-stage.addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('drop');addFiles(e.dataTransfer.files)});
+stage.addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('drop');const r=note.getBoundingClientRect();addFiles(e.dataTransfer.files,{x:(e.clientX-r.left)/sc,y:(e.clientY-r.top)/sc})});
+
+/* ========== 写真ばこ（登録した写真の一覧。ここからノートへ引っぱる） ========== */
+function renderTray(){
+  const b=B(),list=$('tlist');if(!list||!b)return;const ids=bookImgs(b).filter(id=>IM[id]&&!b.pages.flat().some(p=>isMap(p)&&p.img===id));
+  b.imgs=ids.filter(id=>(b.imgs||[]).includes(id)||true);list.textContent='';
+  if(!ids.length){const e=document.createElement('div');e.className='tempty';e.textContent='「＋ 写真を登録する」で選んだ写真がここに並びます。';list.append(e);return}
+  const cnt=id=>b.pages.flat().reduce((n,p)=>n+(isPhoto(p)&&p.img===id?1:0)+(isMap(p)?(p.pins||[]).filter(q=>q.img===id).length:0),0);
+  for(const id of ids){const d=document.createElement('div');d.className='tt';d.dataset.img=id;d.setAttribute('role','button');d.setAttribute('aria-label','写真をノートに置く');d.tabIndex=0;
+    const im=document.createElement('img');im.src=thumbURL(id);im.alt='';im.draggable=false;d.append(im);
+    const n=cnt(id);if(n){const c=document.createElement('span');c.className='cnt';c.textContent=n+'こ';d.append(c)}
+    const x=document.createElement('button');x.className='tdel';x.textContent='×';x.setAttribute('aria-label','写真ばこから外す');x.dataset.del=id;d.append(x);list.append(d)}
+}
+function dropPhoto(id,at){const[W,H]=noteSize();const p=placeNew(id,0);setCenter(p,at||{x:W/2,y:H/2});p.x=r1(clamp(p.x,-p.w/2,W-p.w/2));p.y=r1(clamp(p.y,-pH(p)/2,H-pH(p)/2));sel=p.id;renderNote(true);save()}
+let td=null;
+$('tlist').addEventListener('click',e=>{const x=e.target.closest('[data-del]');if(!x)return;const b=B();b.imgs=(b.imgs||[]).filter(i=>i!==x.dataset.del);
+  if(b.pages.flat().some(p=>imgsOf(p).includes(x.dataset.del)))msg('写真ばこから外しました。ノートに貼ってある写真はそのまま残ります。');renderTray();save()});
+$('tlist').addEventListener('keydown',e=>{const t=e.target.closest('.tt');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();dropPhoto(t.dataset.img)}});
+$('tlist').addEventListener('pointerdown',e=>{if(e.target.closest('[data-del]'))return;const t=e.target.closest('.tt');if(!t)return;
+  td={id:t.dataset.img,t,sx:e.clientX,sy:e.clientY,on:false,mouse:e.pointerType==='mouse'};if(td.mouse){e.preventDefault();try{t.setPointerCapture(e.pointerId)}catch{}}});
+function overNote(x,y){const r=note.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom}
+$('tlist').addEventListener('pointermove',e=>{if(!td)return;const dx=e.clientX-td.sx,dy=e.clientY-td.sy;
+  if(!td.on){if(Math.hypot(dx,dy)<8)return;if(!td.mouse&&Math.abs(dx)>Math.abs(dy))return;td.on=true;const gh=$('ghost');gh.innerHTML='';const im=document.createElement('img');im.src=thumbURL(td.id);gh.append(im);gh.hidden=false;
+    try{td.t.setPointerCapture(e.pointerId)}catch{}}
+  e.preventDefault();const gh=$('ghost');gh.style.left=e.clientX+'px';gh.style.top=e.clientY+'px';stage.classList.toggle('hover',overNote(e.clientX,e.clientY))});
+function tdEnd(e,cancel){if(!td)return;const t=td;td=null;$('ghost').hidden=true;stage.classList.remove('hover');
+  if(cancel)return;if(!t.on){dropPhoto(t.id);msg('ノートのまん中に置きました。指で動かして位置を決めてください。');return}
+  if(overNote(e.clientX,e.clientY)){const r=note.getBoundingClientRect();dropPhoto(t.id,{x:(e.clientX-r.left)/sc,y:(e.clientY-r.top)/sc})}}
+$('tlist').addEventListener('pointerup',e=>tdEnd(e,false));$('tlist').addEventListener('pointercancel',e=>tdEnd(e,true));
 
 /* ========== ノートの表示 ========== */
 const dpr=()=>Math.min(2,window.devicePixelRatio||1);
@@ -683,7 +748,7 @@ function renderNote(pop){
   }
   const[W,H]=noteSize();const b=B();
   $('noteInfo').textContent=`ノートの実寸: 幅${W}mm × 高さ${H}mm（点の間かくは5mm）　${b.pages.length}ページ中 ${b.pg+1}ページ目`;
-  renderPages();renderSel();schedulePrint();
+  renderPages();renderSel();renderTray();schedulePrint();
 }
 let lastW=0;const stageRO=new ResizeObserver(()=>{if(stage.clientWidth!==lastW&&A.books.length){lastW=stage.clientWidth;renderNote()}});stageRO.observe(stage);
 if(document.fonts)document.fonts.ready.then(()=>{if(A.books.length)renderNote()});
@@ -725,7 +790,8 @@ note.addEventListener('pointermove',e=>{
     paint(g.el,p);return}
   pos(g.el,p);fillSel(p);
 });
-function endPtr(e){ptrs.delete(e.pointerId);if(g&&(ptrs.size===0||g.mode==='pinch')){paint(g.el,g.p);g=null;save();schedulePrint()}}
+function endPtr(e){ptrs.delete(e.pointerId);if(g&&(ptrs.size===0||g.mode==='pinch')){const el=g.el,tap=g.mode==='move'&&g.p.x===g.x&&g.p.y===g.y;paint(el,g.p);g=null;save();schedulePrint();
+  if(tap&&innerWidth<960){const r=el.getBoundingClientRect(),lim=innerHeight*.55;if(r.bottom>lim)window.scrollBy({top:Math.min(r.bottom-lim+12,r.top-60),behavior:'smooth'})}}}
 note.addEventListener('pointerup',endPtr);note.addEventListener('pointercancel',endPtr);
 
 /* ========== 選んだ写真のパネル ========== */
@@ -736,9 +802,7 @@ function fillSel(p){
   if(a!==$('pw'))$('pw').value=r1(p.w);if(a!==$('phh'))$('phh').value=r1(pH(p));if(a!==$('capt'))$('capt').value=p.cap;
   $('pr').value=RATIOS.some(r=>r[0]===p.r)?p.r:'';$('rotR').value=p.rot;$('rotV').textContent=p.rot+'°';
   if(isMap(p)){if(a!==$('mapTitle'))$('mapTitle').value=p.cap||'';$('mapCs').value=Math.round((p.cs||.2)*100);$('mapPad').value=Math.round((p.pad||.22)*100);
-    $('pinBtn').textContent=pinMode===p.id?'ピンを立て終わる':'＋ ピンを立てる';$('pinBtn').classList.toggle('pri',pinMode!==p.id);
-    $('pinHint').textContent=pinMode===p.id?'地図の上の、行った場所をタップしてください。何こでも立てられます。ピンや写真カードは指で動かせます。':'ピンや写真カードは、指で押したまま動かせます。';
-    note.classList.toggle('pinning',pinMode===p.id);renderPins(p);return}
+    if(!$('pe').hidden)renderPins(p);return}
   if(isSt(p)){$('stKind').value=p.kind;$('stColor').value=INKS.some(i=>i[0]===p.color)?p.color:'';if(a!==$('stText'))$('stText').value=p.cap||'';if(a!==$('stDate'))$('stDate').value=p.date||'';
     $('stTextRow').hidden=!STAMPS[p.kind][4];$('stDateRow').hidden=!STAMPS[p.kind][5];return}
   $('tape').value=p.tape;$('font').value=p.font;
@@ -768,7 +832,28 @@ $('stKind').addEventListener('change',e=>edit(p=>{const c=center(p);const d=STAM
 $('stColor').addEventListener('change',e=>edit(p=>p.color=e.target.value));
 $('stText').addEventListener('input',e=>edit(p=>p.cap=e.target.value));
 $('stDate').addEventListener('input',e=>edit(p=>p.date=e.target.value));
-$('pinBtn').addEventListener('click',()=>{const p=findP(sel);if(!p||!isMap(p))return;pinMode=pinMode===p.id?null:p.id;fillSel(p)});
+$('pinBtn').addEventListener('click',()=>{const p=findP(sel);if(p&&isMap(p))openPe(p)});
+/* ========== ピン立て専用の画面 ========== */
+let peP=null,peSel=null,peZ=1,pd=null;
+function openPe(p){peP=p;peSel=null;pinsKey='';pickFor=null;$('peImg').src=IM[p.img].src;peZ=1;$('peIn').style.setProperty('--z',1);$('pe').hidden=false;document.body.style.overflow='hidden';renderPins(p);$('peDone').focus()}
+function closePe(){$('pe').hidden=true;document.body.style.overflow='';const p=peP;peP=null;pinsKey='';if(p){const el=elOf(p);if(el)paint(el,p);save();schedulePrint()}}
+$('peDone').addEventListener('click',closePe);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pe').hidden)closePe()});
+const PINSVG=n=>`<svg viewBox="0 0 34 44" aria-hidden="true"><path d="M17 43C17 43 3 26 3 16a14 14 0 0 1 28 0c0 10-14 27-14 27z" fill="#d23b2e" stroke="#fff" stroke-width="2"/><text x="17" y="21" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" font-family="sans-serif">${n}</text></svg>`;
+function renderPeMarkers(p){if(!peP||peP!==p)return;const box=$('pePins');box.textContent='';
+  p.pins.forEach((q,i)=>{const d=document.createElement('div');d.className='ppin'+(peSel===q.id?' on':'');d.dataset.pin=q.id;d.style.left=q.u*100+'%';d.style.top=q.v*100+'%';d.innerHTML=PINSVG(i+1);d.setAttribute('aria-label',`${i+1}番のピン`);box.append(d)})}
+function zoomPe(f){const m=$('peMap'),cx=(m.scrollLeft+m.clientWidth/2)/m.scrollWidth,cy=(m.scrollTop+m.clientHeight/2)/m.scrollHeight;
+  peZ=clamp(peZ*f,1,5);$('peIn').style.setProperty('--z',peZ);m.scrollLeft=cx*m.scrollWidth-m.clientWidth/2;m.scrollTop=cy*m.scrollHeight-m.clientHeight/2}
+$('peZi').addEventListener('click',()=>zoomPe(1.5));$('peZo').addEventListener('click',()=>zoomPe(1/1.5));
+$('peIn').addEventListener('click',e=>{if(!peP||e.target.closest('.ppin'))return;if(pd&&pd.moved)return;const r=$('peIn').getBoundingClientRect(),u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;
+  if(u<0||u>1||v<0||v>1)return;const p=peP,q={id:uid(),u,v,name:'',img:null};p.pins.push(q);placeCallout(p,q);peSel=q.id;pickFor=q.id;pinsKey='';
+  edit(()=>{});const row=document.querySelector(`#pinList [data-pin="${q.id}"]`);if(row)row.scrollIntoView({behavior:'smooth',block:'nearest'})});
+$('pePins').addEventListener('pointerdown',e=>{const d=e.target.closest('.ppin');if(!d||!peP)return;e.preventDefault();const q=peP.pins.find(o=>o.id===d.dataset.pin);if(!q)return;
+  const r=$('peIn').getBoundingClientRect();pd={q,d,ox:e.clientX-(r.left+q.u*r.width),oy:e.clientY-(r.top+q.v*r.height),moved:false,sx:e.clientX,sy:e.clientY};d.setPointerCapture(e.pointerId)});
+$('pePins').addEventListener('pointermove',e=>{if(!pd)return;if(Math.hypot(e.clientX-pd.sx,e.clientY-pd.sy)>4)pd.moved=true;const r=$('peIn').getBoundingClientRect();
+  pd.q.u=clamp((e.clientX-pd.ox-r.left)/r.width,0,1);pd.q.v=clamp((e.clientY-pd.oy-r.top)/r.height,0,1);pd.d.style.left=pd.q.u*100+'%';pd.d.style.top=pd.q.v*100+'%'});
+function pinUp(){if(!pd)return;const q=pd.q,moved=pd.moved;setTimeout(()=>pd=null,0);if(!moved){peSel=q.id;pickFor=q.id;pinsKey='';renderPins(peP);const row=document.querySelector(`#pinList [data-pin="${q.id}"]`);if(row)row.scrollIntoView({behavior:'smooth',block:'nearest'})}else{save();schedulePrint()}}
+$('pePins').addEventListener('pointerup',pinUp);$('pePins').addEventListener('pointercancel',pinUp);
 $('mapTitle').addEventListener('input',e=>edit(p=>p.cap=e.target.value));
 $('mapCs').addEventListener('input',e=>edit(p=>p.cs=+e.target.value/100));
 $('mapPad').addEventListener('input',e=>edit(p=>{const c=center(p);p.pad=+e.target.value/100;setCenter(p,c)}));
@@ -930,7 +1015,7 @@ $('pdf').addEventListener('click',async()=>{
 /* ========== 自動保存（この端末のブラウザの中） ========== */
 function idb(){return new Promise((ok,ng)=>{const r=indexedDB.open('tabinote',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)})}
 let st=0;function save(){clearTimeout(st);st=setTimeout(async()=>{try{
-  const used=new Set(A.books.flatMap(b=>b.pages.flat().flatMap(imgsOf)));const im={};for(const id of used)if(IM[id])im[id]={src:IM[id].src,w:IM[id].w,h:IM[id].h,asset:IM[id].asset};
+  const used=new Set(A.books.flatMap(bookImgs));const im={};for(const id of used)if(IM[id])im[id]={src:IM[id].src,w:IM[id].w,h:IM[id].h,asset:IM[id].asset};
   const d=await idb();await new Promise((ok,ng)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put({v:2,A,IM:im},'state');t.oncomplete=ok;t.onerror=ng});
   const n=new Date();$('saved').textContent=`自動保存しました ${n.getHours()}:${String(n.getMinutes()).padStart(2,'0')}`}catch{$('saved').textContent='この端末には保存できませんでした'}},600)}
 async function restore(){try{const d=await idb();const v=await new Promise((ok,ng)=>{const r=d.transaction('kv').objectStore('kv').get('state');r.onsuccess=()=>ok(r.result);r.onerror=ng});
@@ -939,7 +1024,7 @@ async function restore(){try{const d=await idb();const v=await new Promise((ok,n
   if(v.v===2){A={...A,...v.A}}
   else if(v.S){const o=v.S,b=newBook('旅ノート 1',o.note);b.cw=o.cw;b.ch=o.ch;b.pages=o.pages.map(pg=>pg.map(p=>({...mkPhoto(p.img),...p})));b.pg=o.cur||0;
     A={...A,books:[b],cur:b.id,paper:o.paper,margin:o.margin,gap:o.gap,line:o.line,rotFit:o.rotFit,sample:o.sample}}
-  for(const b of A.books){b.pages=b.pages.map(pg=>pg.filter(p=>isSt(p)||IM[p.img]).map(p=>{if(isMap(p))p.pins=(p.pins||[]).map(q=>({...q,img:q.img&&IM[q.img]?q.img:null}));return p}));if(!b.pages.length)b.pages=[[]];b.pg=Math.min(b.pg||0,b.pages.length-1)}
+  for(const b of A.books){b.imgs=bookImgs(b).filter(id=>IM[id]);b.pages=b.pages.map(pg=>pg.filter(p=>isSt(p)||IM[p.img]).map(p=>{if(isMap(p))p.pins=(p.pins||[]).map(q=>({...q,img:q.img&&IM[q.img]?q.img:null}));return p}));if(!b.pages.length)b.pages=[[]];b.pg=Math.min(b.pg||0,b.pages.length-1)}
   return A.books.length>0}catch{return false}}
 
 /* ========== クラウド（別の端末で続き） ========== */
@@ -951,7 +1036,7 @@ if(!window.claude)$('cloudSec').hidden=true;
 function cmsg(t,bad){$('cloudMsg').textContent=t;$('cloudMsg').className='msg'+(bad?' bad':'')}
 function dataUrlBlob(u){const bin=atob(u.split(',')[1]);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})}
 $('cloudSave').addEventListener('click',async()=>{
-  if(!CL||!CL.assets)return;const b=B();const ids=[...new Set(b.pages.flat().flatMap(imgsOf))];const btn=$('cloudSave');btn.disabled=true;
+  if(!CL||!CL.assets)return;const b=B();const ids=bookImgs(b).filter(id=>IM[id]);const btn=$('cloudSave');btn.disabled=true;
   try{let i=0;for(const id of ids){i++;const m=IM[id];if(m.asset)continue;cmsg(`写真を送っています… ${i}/${ids.length}`);
       const r=await CL.assets.upload(dataUrlBlob(m.src),{type:'image/jpeg'});m.asset=r.id}
     const imgs={};for(const id of ids)imgs[id]={asset:IM[id].asset,w:IM[id].w,h:IM[id].h};
