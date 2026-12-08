@@ -759,6 +759,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),ang=(a,b)=>Math.atan2(b.y-a.y,b.x-
 const center=p=>({x:p.x+p.w/2,y:p.y+pH(p)/2});
 function setCenter(p,c){p.x=r1(c.x-p.w/2);p.y=r1(c.y-pH(p)/2)}
 note.addEventListener('pointerdown',e=>{
+  if(e.isPrimary)ptrs.clear();// 前の指の記録が残っていても、新しくさわったら数え直す
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===2&&sel){const p=findP(sel);if(!p)return;const[a,b]=[...ptrs.values()];g={mode:'pinch',p,el:elOf(p),d0:dist(a,b),a0:ang(a,b),w:p.w,rot:p.rot,c:center(p)};try{note.setPointerCapture(e.pointerId)}catch{}return}
   if(ptrs.size>1)return;
@@ -790,10 +791,10 @@ note.addEventListener('pointermove',e=>{
     paint(g.el,p);return}
   pos(g.el,p);fillSel(p);
 });
-function endPtr(e){ptrs.delete(e.pointerId);if(g&&(ptrs.size===0||g.mode==='pinch')){const g0id=g.p.id,el=g.el,tap=g.mode==='move'&&!g.mv;paint(el,g.p);g=null;save();schedulePrint();
+function endPtr(e){if(!ptrs.has(e.pointerId)&&!g)return;ptrs.delete(e.pointerId);if(g&&(ptrs.size===0||g.mode==='pinch')){const g0id=g.p.id,el=g.el,tap=g.mode==='move'&&!g.mv;paint(el,g.p);g=null;save();schedulePrint();
   if(tap){sel=g0id;renderSel()}
   if(tap&&innerWidth<960){const r=el.getBoundingClientRect(),lim=innerHeight*.55;if(r.bottom>lim)window.scrollBy({top:Math.min(r.bottom-lim+12,r.top-60),behavior:'smooth'})}}}
-note.addEventListener('pointerup',endPtr);note.addEventListener('pointercancel',endPtr);
+window.addEventListener('pointerup',endPtr);window.addEventListener('pointercancel',endPtr);
 
 /* ========== 選んだ写真のパネル ========== */
 opts($('pr'),RATIOS);opts($('tape'),TAPES);opts($('font'),FONTS);
