@@ -779,7 +779,7 @@ note.addEventListener('pointerdown',e=>{
 note.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!g)return;
   const{p}=g;const[W,H]=noteSize();const mx=Math.max(W,H)*1.5;
-  if(g.mode==='move'){const dx=(e.clientX-g.s.x)/sc,dy=(e.clientY-g.s.y)/sc;
+  if(g.mode==='move'){if(!g.mv&&Math.hypot(e.clientX-g.s.x,e.clientY-g.s.y)<(e.pointerType==='mouse'?3:10))return;g.mv=1;const dx=(e.clientX-g.s.x)/sc,dy=(e.clientY-g.s.y)/sc;
     p.x=r1(clamp(g.x+dx,-p.w/2,W-p.w/2));p.y=r1(clamp(g.y+dy,-pH(p)/2,H-pH(p)/2))}
   else if(g.mode==='size'){const k=dist({x:e.clientX,y:e.clientY},g.cc)/Math.max(1,dist(g.s,g.cc));p.w=r1(clamp(g.w*k,8,mx));setCenter(p,g.c)}
   else if(g.mode==='pinch'&&ptrs.size>=2){const[a,b]=[...ptrs.values()];p.w=r1(clamp(g.w*dist(a,b)/Math.max(1,g.d0),8,mx));
@@ -790,7 +790,8 @@ note.addEventListener('pointermove',e=>{
     paint(g.el,p);return}
   pos(g.el,p);fillSel(p);
 });
-function endPtr(e){ptrs.delete(e.pointerId);if(g&&(ptrs.size===0||g.mode==='pinch')){const el=g.el,tap=g.mode==='move'&&g.p.x===g.x&&g.p.y===g.y;paint(el,g.p);g=null;save();schedulePrint();
+function endPtr(e){ptrs.delete(e.pointerId);if(g&&(ptrs.size===0||g.mode==='pinch')){const g0id=g.p.id,el=g.el,tap=g.mode==='move'&&!g.mv;paint(el,g.p);g=null;save();schedulePrint();
+  if(tap){sel=g0id;renderSel()}
   if(tap&&innerWidth<960){const r=el.getBoundingClientRect(),lim=innerHeight*.55;if(r.bottom>lim)window.scrollBy({top:Math.min(r.bottom-lim+12,r.top-60),behavior:'smooth'})}}}
 note.addEventListener('pointerup',endPtr);note.addEventListener('pointercancel',endPtr);
 
